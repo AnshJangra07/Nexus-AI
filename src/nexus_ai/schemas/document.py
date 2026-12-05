@@ -1,10 +1,22 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 DocumentStatus = Literal["active", "archived", "processing", "failed"]
+
+
+class DocumentUploadResponse(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    document_id: str
+    filename: str
+    file_type: str
+    file_size: int
+    sha256: str
+    status: str
+    uploaded_at: datetime
 
 
 class DocumentMetadata(BaseModel):
