@@ -1,0 +1,36 @@
+# Environment
+.env
+.env.*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Build
+dist/
+build/
+*.egg-info/
+
+# IDE
+.vscode/
+.idea/
+
+!.env.example
+
+# Uploaded documents and metadata
+/storage/documents/*
+/storage/metadata/*
+!/storage/documents/.gitkeep
+!/storage/metadata/.gitkeep
+
+/storage/extracted/*
+!/storage/extracted/.gitkeep
+
+/storage/chunks/*
+!/storage/chunks/.gitkeep
+
+/storage/qdrant/*
+!/storage/qdrant/.gitkeep

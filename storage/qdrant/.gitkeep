@@ -1,0 +1,2 @@
+/storage/qdrant/*
+!/storage/qdrant/.gitkeep
