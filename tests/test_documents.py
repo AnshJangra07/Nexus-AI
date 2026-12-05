@@ -3,7 +3,6 @@ from fastapi.testclient import TestClient
 from nexus_ai.core.config import get_settings
 from nexus_ai.main import app
 
-
 client = TestClient(app)
 
 

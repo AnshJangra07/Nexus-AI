@@ -30,6 +30,18 @@ class VectorRepository:
                 ),
             )
 
+        for field in (
+            "department",
+            "document_type",
+            "status",
+            "document_id",
+        ):
+            self.client.create_payload_index(
+                collection_name=self.collection_name,
+                field_name=field,
+                field_schema=models.PayloadSchemaType.KEYWORD,
+            )
+
     def upsert_chunks(self, chunks: list[dict]) -> None:
         if not chunks:
             return
@@ -55,11 +67,20 @@ class VectorRepository:
         self,
         query_vector: list[float],
         limit: int = 5,
+        filters: dict | None = None,
     ) -> list[dict]:
+        from nexus_ai.retrieval.metadata_filters import (
+            build_qdrant_filter,
+        )
+
+        qdrant_filter = build_qdrant_filter(
+            filters or {"status": "active"}
+        )
 
         results = self.client.query_points(
             collection_name=self.collection_name,
             query=query_vector,
+            query_filter=qdrant_filter,
             limit=limit,
             with_payload=True,
         ).points

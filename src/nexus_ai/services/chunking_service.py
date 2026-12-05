@@ -1,6 +1,7 @@
 
 import hashlib
 import re
+import json
 from uuid import uuid5, NAMESPACE_URL
 
 import tiktoken
@@ -106,3 +107,16 @@ class ChunkingService:
             )
 
         return chunks
+
+    def get_all_chunks(self) -> list[dict]:
+        """Load chunks across all indexed documents."""
+
+        all_chunks = []
+
+        for path in self.storage_dir.glob("*.json"):
+            with path.open("r", encoding="utf-8") as file:
+                document_chunks = json.load(file)
+
+            all_chunks.extend(document_chunks)
+
+        return all_chunks

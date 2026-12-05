@@ -2,8 +2,8 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from nexus_ai.repositories.document_repository import DocumentRepository
 from nexus_ai.repositories.chunk_repository import ChunkRepository
+from nexus_ai.repositories.document_repository import DocumentRepository
 from nexus_ai.services.chunking_service import ChunkingService
 
 
@@ -34,10 +34,48 @@ class ChunkingPipeline:
 
         text = extracted_path.read_text(encoding="utf-8")
 
+        document_metadata = document.get("metadata") or {}
         chunks = self.chunker.create_chunks(
             text=text,
             document_id=document_id,
             metadata={
+                **document_metadata,
+                "title": document_metadata.get(
+                    "title",
+                    document.get("title", document["filename"]),
+                ),
+                "department": document_metadata.get(
+                    "department",
+                    document.get("department"),
+                ),
+                "document_type": document_metadata.get(
+                    "document_type",
+                    document.get("document_type"),
+                ),
+                "access_level": document_metadata.get(
+                    "access_level",
+                    document.get("access_level", "internal"),
+                ),
+                "version": document_metadata.get(
+                    "version",
+                    document.get("version", 1),
+                ),
+                "status": document_metadata.get(
+                    "status",
+                    document.get("document_status", "active"),
+                ),
+                "created_at": document_metadata.get(
+                    "created_at",
+                    document.get("created_at", document.get("uploaded_at")),
+                ),
+                "updated_at": document_metadata.get(
+                    "updated_at",
+                    document.get("updated_at", document.get("uploaded_at")),
+                ),
+                "source": document_metadata.get(
+                    "source",
+                    document.get("source", "upload"),
+                ),
                 "filename": document["filename"],
                 "file_type": document["file_type"],
             },

@@ -40,6 +40,10 @@ class IndexingService:
         points = []
 
         for chunk, vector in zip(stored_chunks, vectors):
+            metadata = {
+                **(chunk.get("metadata") or {}),
+                **(document.get("metadata") or {}),
+            }
             points.append(
                 {
                     "chunk_id": chunk["chunk_id"],
@@ -49,8 +53,25 @@ class IndexingService:
                         "chunk_id": chunk["chunk_id"],
                         "chunk_index": chunk["chunk_index"],
                         "text": chunk["text"],
+                        "page_number": chunk.get("page_number"),
+                        "department": metadata.get(
+                            "department",
+                            document.get("department"),
+                        ),
+                        "document_type": metadata.get(
+                            "document_type",
+                            document.get("document_type"),
+                        ),
+                        "status": metadata.get(
+                            "status",
+                            document.get("document_status", "active"),
+                        ),
+                        "version": metadata.get(
+                            "version",
+                            document.get("version", 1),
+                        ),
                         "token_count": chunk["token_count"],
-                        "metadata": chunk.get("metadata", {}),
+                        "metadata": metadata,
                     },
                 }
             )

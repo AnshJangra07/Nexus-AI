@@ -1,15 +1,11 @@
 from fastapi import APIRouter, File, UploadFile, status
 from nexus_ai.schemas.document import DocumentUploadResponse
-from nexus_ai.services.document_service import DocumentService
-from nexus_ai.services.processing_service import ProcessingService
+from nexus_ai.schemas.search import SearchRequest
 from nexus_ai.services.chunking_pipeline import ChunkingPipeline
+from nexus_ai.services.document_service import DocumentService
 from nexus_ai.services.indexing_service import IndexingService
-from pydantic import BaseModel, Field
+from nexus_ai.services.processing_service import ProcessingService
 from nexus_ai.services.retrieval_service import RetrievalService
-
-class SearchRequest(BaseModel):
-    query: str = Field(min_length=3, max_length=2000)
-    limit: int = Field(default=5, ge=1, le=20)
 
 router = APIRouter(
     prefix="/documents",
@@ -47,11 +43,14 @@ def index_document(document_id: str):
 @router.post("/search")
 def search_documents(request: SearchRequest):
     service = RetrievalService()
+    filters = request.filters.model_dump(exclude_none=True)
 
     return {
         "query": request.query,
+        "filters": filters,
         "results": service.search(
             query=request.query,
             limit=request.limit,
+            filters=filters,
         ),
     }

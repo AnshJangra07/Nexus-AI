@@ -8,7 +8,6 @@ from fastapi import HTTPException, UploadFile, status
 from nexus_ai.core.config import get_settings
 from nexus_ai.repositories.document_repository import DocumentRepository
 
-
 ALLOWED_EXTENSIONS = {
     ".pdf",
     ".docx",
