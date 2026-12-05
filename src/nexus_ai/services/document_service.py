@@ -1,5 +1,5 @@
 import hashlib
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
@@ -7,6 +7,7 @@ from fastapi import HTTPException, UploadFile, status
 
 from nexus_ai.core.config import get_settings
 from nexus_ai.repositories.document_repository import DocumentRepository
+from nexus_ai.services.versioning import VersioningService
 
 ALLOWED_EXTENSIONS = {
     ".pdf",
@@ -22,6 +23,7 @@ class DocumentService:
     def __init__(self) -> None:
         self.settings = get_settings()
         self.repository = DocumentRepository()
+        self.versioning = VersioningService(self.repository)
 
         self.storage_dir = Path(self.settings.UPLOAD_DIR)
         self.storage_dir.mkdir(parents=True, exist_ok=True)
@@ -29,6 +31,7 @@ class DocumentService:
     async def upload_document(
         self,
         file: UploadFile,
+        logical_document_id: str | None = None,
     ) -> dict:
 
         if not file.filename:
@@ -44,6 +47,16 @@ class DocumentService:
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                 detail="Unsupported document format.",
             )
+
+        if logical_document_id is not None:
+            logical_document_id = logical_document_id.strip()
+            if not logical_document_id:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Logical document ID cannot be empty.",
+                )
+        else:
+            logical_document_id = str(uuid4())
 
         document_id = str(uuid4())
         destination = self.storage_dir / f"{document_id}{extension}"
@@ -89,7 +102,9 @@ class DocumentService:
                     detail="Invalid DOCX file signature.",
                 )
 
-            document = {
+            document = self.versioning.register_revision(
+                logical_document_id,
+                {
                 "document_id": document_id,
                 "filename": Path(file.filename).name,
                 "file_type": extension.lstrip("."),
@@ -97,18 +112,19 @@ class DocumentService:
                 "sha256": sha256.hexdigest(),
                 "storage_path": str(destination),
                 "status": "uploaded",
-                "uploaded_at": datetime.now(timezone.utc).isoformat(),
-            }
-
-            self.repository.save(document)
+                "uploaded_at": datetime.now(UTC).isoformat(),
+                },
+            )
 
             return {
                 "document_id": document["document_id"],
+                "logical_document_id": document["logical_document_id"],
+                "version": document["version"],
                 "filename": document["filename"],
                 "file_type": document["file_type"],
                 "file_size": document["file_size"],
                 "sha256": document["sha256"],
-                "status": document["status"],
+                "status": "uploaded",
                 "uploaded_at": document["uploaded_at"],
             }
 

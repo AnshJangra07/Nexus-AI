@@ -5,6 +5,14 @@ from nexus_ai.repositories.document_repository import DocumentRepository
 from nexus_ai.services.versioning import VersioningService
 
 
+class InMemoryStatusRepository:
+    def __init__(self):
+        self.statuses = {}
+
+    def update_document_status(self, document_id, status):
+        self.statuses[document_id] = status
+
+
 @pytest.fixture
 def repository(tmp_path, monkeypatch):
     monkeypatch.setattr(
@@ -17,7 +25,11 @@ def repository(tmp_path, monkeypatch):
 
 @pytest.fixture
 def service(repository):
-    return VersioningService(repository)
+    return VersioningService(
+        repository,
+        InMemoryStatusRepository(),
+        InMemoryStatusRepository(),
+    )
 
 
 def register_revision(service, logical_document_id="policy-1"):
@@ -61,9 +73,17 @@ def test_activation_archives_previous_version(
     repository,
 ):
     first_revision = register_revision(service)
+    repository.update(
+        first_revision["document_id"],
+        {"status": "indexed"},
+    )
     service.activate_revision(first_revision["document_id"])
 
     second_revision = register_revision(service)
+    repository.update(
+        second_revision["document_id"],
+        {"status": "indexed"},
+    )
     activated = service.activate_revision(second_revision["document_id"])
 
     assert activated["status"] == "active"
@@ -94,4 +114,11 @@ def test_failed_revision_cannot_be_activated(
     )
 
     with pytest.raises(ValueError, match="Cannot activate a failed document"):
+        service.activate_revision(revision["document_id"])
+
+
+def test_unindexed_revision_cannot_be_activated(service):
+    revision = register_revision(service)
+
+    with pytest.raises(ValueError, match="before it is indexed"):
         service.activate_revision(revision["document_id"])

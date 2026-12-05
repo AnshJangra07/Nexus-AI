@@ -22,7 +22,7 @@ class IndexingService:
         if document is None:
             raise HTTPException(404, "Document not found.")
 
-        if document["status"] not in {"chunked", "indexed"}:
+        if document["status"] not in {"chunked", "indexed", "active"}:
             raise HTTPException(
                 409,
                 "Document must be chunked before indexing.",
@@ -37,6 +37,9 @@ class IndexingService:
 
         vectors = self.embeddings.embed_documents(texts)
 
+        indexed_status = (
+            "active" if document["status"] == "active" else "archived"
+        )
         points = []
 
         for chunk, vector in zip(stored_chunks, vectors):
@@ -44,6 +47,7 @@ class IndexingService:
                 **(document.get("metadata") or {}),
                 **(chunk.get("metadata") or {}),
             }
+            metadata["status"] = indexed_status
             logical_document_id = (
                 chunk.get("logical_document_id")
                 or metadata.get("logical_document_id")
@@ -83,10 +87,7 @@ class IndexingService:
                             "document_type",
                             document.get("document_type"),
                         ),
-                        "status": metadata.get(
-                            "status",
-                            document.get("document_status", "active"),
-                        ),
+                        "status": indexed_status,
                         "token_count": chunk["token_count"],
                         "metadata": metadata,
                     },
@@ -94,11 +95,19 @@ class IndexingService:
             )
 
         self.vectors.upsert_chunks(points)
+        self.chunks.update_document_status(
+            document_id,
+            indexed_status,
+        )
 
         self.documents.update(
             document_id,
             {
-                "status": "indexed",
+                "status": (
+                    "active"
+                    if document["status"] == "active"
+                    else "indexed"
+                ),
                 "indexed_chunk_count": len(points),
                 "embedding_model": self.embeddings.model_name,
             },

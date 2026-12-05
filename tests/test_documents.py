@@ -43,7 +43,28 @@ def test_upload_text_document(tmp_path, monkeypatch):
     assert data["file_size"] == len(content)
     assert data["status"] == "uploaded"
     assert len(data["document_id"]) == 36
+    assert len(data["logical_document_id"]) == 36
+    assert data["version"] == 1
     assert len(data["sha256"]) == 64
+
+    revision_response = client.post(
+        "/api/v1/documents/upload",
+        files={
+            "file": (
+                "sample.txt",
+                b"Updated NEXUS AI document ingestion test.",
+                "text/plain",
+            )
+        },
+        data={"logical_document_id": data["logical_document_id"]},
+    )
+
+    assert revision_response.status_code == 201
+    assert (
+        revision_response.json()["logical_document_id"]
+        == data["logical_document_id"]
+    )
+    assert revision_response.json()["version"] == 2
 
 
 def test_upload_unsupported_file():

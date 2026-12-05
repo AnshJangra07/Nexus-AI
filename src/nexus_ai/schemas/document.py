@@ -1,8 +1,7 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 DocumentStatus = Literal["active", "archived", "processing", "failed"]
 
@@ -11,6 +10,8 @@ class DocumentUploadResponse(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document_id: str
+    logical_document_id: str
+    version: int
     filename: str
     file_type: str
     file_size: int
@@ -37,9 +38,9 @@ class DocumentMetadata(BaseModel):
     source: str = "upload"
 
     created_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )
 
     updated_at: datetime = Field(
-        default_factory=lambda: datetime.now(timezone.utc)
+        default_factory=lambda: datetime.now(UTC)
     )

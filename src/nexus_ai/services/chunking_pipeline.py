@@ -76,10 +76,7 @@ class ChunkingPipeline:
                             document.get("access_level", "internal"),
                         ),
                         "version": version,
-                        "status": document_metadata.get(
-                            "status",
-                            document.get("document_status", "active"),
-                        ),
+                        "status": "archived",
                         "created_at": document_metadata.get(
                             "created_at",
                             document.get(

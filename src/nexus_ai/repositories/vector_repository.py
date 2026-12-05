@@ -67,6 +67,25 @@ class VectorRepository:
             wait=True,
         )
 
+    def update_document_status(
+        self,
+        document_id: str,
+        status: str,
+    ) -> None:
+        self.client.set_payload(
+            collection_name=self.collection_name,
+            payload={"status": status},
+            points=models.Filter(
+                must=[
+                    models.FieldCondition(
+                        key="document_id",
+                        match=models.MatchValue(value=document_id),
+                    )
+                ]
+            ),
+            wait=True,
+        )
+
     def search(
         self,
         query_vector: list[float],

@@ -25,6 +25,9 @@ class InMemoryDocumentRepository:
 
 
 class InMemoryChunkRepository:
+    def update_document_status(self, document_id, status):
+        self.updated_status = status
+
     def get_chunks(self, document_id):
         return [
             {
@@ -91,3 +94,4 @@ def test_indexing_preserves_version_and_page_provenance(monkeypatch):
     assert payload["version"] == 2
     assert payload["page_number"] == 3
     assert payload["extraction_method"] == "ocr"
+    assert payload["status"] == "archived"

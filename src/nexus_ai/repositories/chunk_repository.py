@@ -51,3 +51,26 @@ class ChunkRepository:
             all_chunks.extend(document_chunks)
 
         return all_chunks
+
+    def update_document_status(
+        self,
+        document_id: str,
+        status: str,
+    ) -> None:
+        path = self.storage_dir / f"{document_id}.json"
+
+        if not path.exists():
+            return
+
+        with path.open("r", encoding="utf-8") as file:
+            chunks = json.load(file)
+
+        for chunk in chunks:
+            chunk["status"] = status
+            chunk.setdefault("metadata", {})["status"] = status
+
+        temporary = path.with_suffix(".tmp")
+        with temporary.open("w", encoding="utf-8") as file:
+            json.dump(chunks, file, indent=2)
+
+        temporary.replace(path)
