@@ -11,6 +11,8 @@ FILTERABLE_FIELDS = {
     "document_type",
     "status",
     "document_id",
+    "logical_document_id",
+    "version",
 }
 
 

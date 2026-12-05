@@ -41,19 +41,40 @@ class IndexingService:
 
         for chunk, vector in zip(stored_chunks, vectors):
             metadata = {
-                **(chunk.get("metadata") or {}),
                 **(document.get("metadata") or {}),
+                **(chunk.get("metadata") or {}),
             }
+            logical_document_id = (
+                chunk.get("logical_document_id")
+                or metadata.get("logical_document_id")
+                or document.get("logical_document_id", document_id)
+            )
+            version = chunk.get("version")
+            if version is None:
+                version = metadata.get(
+                    "version",
+                    document.get("version", 1),
+                )
+            page_number = chunk.get("page_number")
+            if page_number is None:
+                page_number = metadata.get("page_number")
+            extraction_method = chunk.get("extraction_method")
+            if extraction_method is None:
+                extraction_method = metadata.get("extraction_method")
+
             points.append(
                 {
                     "chunk_id": chunk["chunk_id"],
                     "vector": vector,
                     "payload": {
                         "document_id": document_id,
+                        "logical_document_id": logical_document_id,
+                        "version": version,
                         "chunk_id": chunk["chunk_id"],
                         "chunk_index": chunk["chunk_index"],
                         "text": chunk["text"],
-                        "page_number": chunk.get("page_number"),
+                        "page_number": page_number,
+                        "extraction_method": extraction_method,
                         "department": metadata.get(
                             "department",
                             document.get("department"),
@@ -65,10 +86,6 @@ class IndexingService:
                         "status": metadata.get(
                             "status",
                             document.get("document_status", "active"),
-                        ),
-                        "version": metadata.get(
-                            "version",
-                            document.get("version", 1),
                         ),
                         "token_count": chunk["token_count"],
                         "metadata": metadata,

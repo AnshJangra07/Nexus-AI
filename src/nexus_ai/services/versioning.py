@@ -1,3 +1,6 @@
+from uuid import uuid4
+
+
 class VersioningService:
     def __init__(self, document_repository):
         self.document_repository = document_repository
@@ -17,21 +20,19 @@ class VersioningService:
             default=0,
         ) + 1
 
-        document_data["logical_document_id"] = (
-            logical_document_id
-        )
+        document = {
+            **document_data,
+            "document_id": document_data.get("document_id") or str(uuid4()),
+            "logical_document_id": logical_document_id,
+            "version": next_version,
+            "status": "processing",
+        }
 
-        document_data["version"] = next_version
-        document_data["status"] = "processing"
-
-        return self.document_repository.create(
-            document_data
-        )
+        self.document_repository.save(document)
+        return document
 
     def activate_revision(self, document_id: str):
-        document = (
-            self.document_repository.get_by_id(document_id)
-        )
+        document = self.document_repository.get(document_id)
 
         if document is None:
             raise ValueError("Document not found")
@@ -41,17 +42,21 @@ class VersioningService:
                 "Cannot activate a failed document"
             )
 
-        versions = (
-            self.document_repository.get_by_logical_id(
-                document["logical_document_id"]
-            )
+        versions = self.document_repository.get_by_logical_id(
+            document["logical_document_id"]
         )
 
         for version in versions:
-            if version["status"] == "active":
-                version["status"] = "archived"
-                self.document_repository.update(version)
+            if (
+                version["document_id"] != document_id
+                and version["status"] == "active"
+            ):
+                self.document_repository.update(
+                    version["document_id"],
+                    {"status": "archived"},
+                )
 
-        document["status"] = "active"
-
-        return self.document_repository.update(document)
+        return self.document_repository.update(
+            document_id,
+            {"status": "active"},
+        )

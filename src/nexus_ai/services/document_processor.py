@@ -9,6 +9,7 @@ from docx import Document as WordDocument
 from PIL import Image
 
 from nexus_ai.core.config import get_settings
+from nexus_ai.schemas.extraction import ExtractedDocument, ExtractedPage
 
 
 class DocumentProcessor:
@@ -18,7 +19,7 @@ class DocumentProcessor:
         settings = get_settings()
         pytesseract.pytesseract.tesseract_cmd = settings.TESSERACT_CMD
 
-    def extract(self, file_path: str) -> dict:
+    def extract(self, file_path: str) -> ExtractedDocument:
         path = Path(file_path)
         extension = path.suffix.lower()
 
@@ -36,13 +37,14 @@ class DocumentProcessor:
 
         raise ValueError(f"Unsupported file format: {extension}")
 
-    def _extract_pdf(self, path: Path) -> dict:
+    def _extract_pdf(self, path: Path) -> ExtractedDocument:
         pages = []
         ocr_pages = []
 
         with pymupdf.open(path) as pdf:
             for page_number, page in enumerate(pdf, start=1):
                 text = page.get_text("text").strip()
+                page_extraction_method = "native_pdf"
 
                 # A page with very little extractable text may be scanned.
                 if len(text) < 30:
@@ -59,24 +61,30 @@ class DocumentProcessor:
                         image,
                         lang="eng",
                     ).strip()
+                    page_extraction_method = "ocr"
 
                     if text:
                         ocr_pages.append(page_number)
 
                 pages.append(
-                    f"[Page {page_number}]\n{text}"
+                    ExtractedPage(
+                        page_number=page_number,
+                        text=text,
+                        extraction_method=page_extraction_method,
+                    )
                 )
 
-        return {
-            "text": "\n\n".join(pages),
-            "page_count": len(pages),
-            "ocr_pages": ocr_pages,
-            "extraction_method": (
+        return ExtractedDocument(
+            document_id=path.stem,
+            pages=pages,
+            page_count=len(pages),
+            ocr_pages=ocr_pages,
+            extraction_method=(
                 "hybrid_ocr" if ocr_pages else "native_pdf"
             ),
-        }
+        )
 
-    def _extract_docx(self, path: Path) -> dict:
+    def _extract_docx(self, path: Path) -> ExtractedDocument:
         document = WordDocument(path)
 
         parts = []
@@ -92,14 +100,20 @@ class DocumentProcessor:
                     " | ".join(cell.text.strip() for cell in row.cells)
                 )
 
-        return {
-            "text": "\n".join(parts),
-            "page_count": None,
-            "ocr_pages": [],
-            "extraction_method": "docx",
-        }
+        text = "\n".join(parts)
+        return ExtractedDocument(
+            document_id=path.stem,
+            pages=[
+                ExtractedPage(
+                    page_number=1,
+                    text=text,
+                    extraction_method="docx",
+                )
+            ],
+            extraction_method="docx",
+        )
 
-    def _extract_csv(self, path: Path) -> dict:
+    def _extract_csv(self, path: Path) -> ExtractedDocument:
         with path.open(
             "r",
             encoding="utf-8-sig",
@@ -111,22 +125,32 @@ class DocumentProcessor:
             " | ".join(row) for row in rows
         )
 
-        return {
-            "text": text,
-            "page_count": None,
-            "ocr_pages": [],
-            "extraction_method": "csv",
-        }
+        return ExtractedDocument(
+            document_id=path.stem,
+            pages=[
+                ExtractedPage(
+                    page_number=1,
+                    text=text,
+                    extraction_method="csv",
+                )
+            ],
+            extraction_method="csv",
+        )
 
-    def _extract_text(self, path: Path) -> dict:
+    def _extract_text(self, path: Path) -> ExtractedDocument:
         text = path.read_text(
             encoding="utf-8-sig",
             errors="replace",
         )
 
-        return {
-            "text": text,
-            "page_count": None,
-            "ocr_pages": [],
-            "extraction_method": "text",
-        }
+        return ExtractedDocument(
+            document_id=path.stem,
+            pages=[
+                ExtractedPage(
+                    page_number=1,
+                    text=text,
+                    extraction_method="text",
+                )
+            ],
+            extraction_method="text",
+        )

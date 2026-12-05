@@ -11,6 +11,8 @@ class SearchFilters(BaseModel):
     status: Literal["active", "archived"] = "active"
 
     document_id: str | None = None
+    logical_document_id: str | None = None
+    version: int | None = None
 
 
 class SearchRequest(BaseModel):

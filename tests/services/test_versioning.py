@@ -1,41 +1,18 @@
 import pytest
 
+from nexus_ai.core.config import get_settings
+from nexus_ai.repositories.document_repository import DocumentRepository
 from nexus_ai.services.versioning import VersioningService
 
 
-class InMemoryDocumentRepository:
-    def __init__(self):
-        self.documents = {}
-        self.next_id = 1
-
-    def get_by_logical_id(self, logical_document_id):
-        return [
-            document
-            for document in self.documents.values()
-            if document["logical_document_id"] == logical_document_id
-        ]
-
-    def create(self, document_data):
-        document_id = f"document-{self.next_id}"
-        self.next_id += 1
-        document = {
-            **document_data,
-            "document_id": document_id,
-        }
-        self.documents[document_id] = document
-        return document
-
-    def get_by_id(self, document_id):
-        return self.documents.get(document_id)
-
-    def update(self, document):
-        self.documents[document["document_id"]] = document
-        return document
-
-
 @pytest.fixture
-def repository():
-    return InMemoryDocumentRepository()
+def repository(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        get_settings(),
+        "METADATA_DIR",
+        str(tmp_path),
+    )
+    return DocumentRepository()
 
 
 @pytest.fixture
@@ -91,11 +68,11 @@ def test_activation_archives_previous_version(
 
     assert activated["status"] == "active"
     assert (
-        repository.get_by_id(first_revision["document_id"])["status"]
+        repository.get(first_revision["document_id"])["status"]
         == "archived"
     )
     assert (
-        repository.get_by_id(second_revision["document_id"])["status"]
+        repository.get(second_revision["document_id"])["status"]
         == "active"
     )
 
@@ -111,7 +88,10 @@ def test_failed_revision_cannot_be_activated(
 ):
     revision = register_revision(service)
     revision["status"] = "failed"
-    repository.update(revision)
+    repository.update(
+        revision["document_id"],
+        {"status": "failed"},
+    )
 
     with pytest.raises(ValueError, match="Cannot activate a failed document"):
         service.activate_revision(revision["document_id"])

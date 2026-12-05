@@ -1,8 +1,7 @@
 
 import hashlib
 import re
-import json
-from uuid import uuid5, NAMESPACE_URL
+from uuid import NAMESPACE_URL, uuid5
 
 import tiktoken
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -73,6 +72,14 @@ class ChunkingService:
             return []
 
         raw_chunks = self.splitter.split_text(normalized_text)
+        metadata = metadata or {}
+        logical_document_id = metadata.get(
+            "logical_document_id",
+            document_id,
+        )
+        version = metadata.get("version", 1)
+        page_number = metadata.get("page_number")
+        extraction_method = metadata.get("extraction_method")
 
         chunks = []
 
@@ -87,7 +94,7 @@ class ChunkingService:
             )
 
             identity = (
-                f"{document_id}:{index}:"
+                f"{logical_document_id}:{version}:{page_number}:{index}:"
                 f"{hashlib.sha256(chunk_text.encode()).hexdigest()}"
             )
 
@@ -99,24 +106,15 @@ class ChunkingService:
                 DocumentChunk(
                     chunk_id=chunk_id,
                     document_id=document_id,
+                    logical_document_id=logical_document_id,
+                    version=version,
+                    extraction_method=extraction_method,
                     chunk_index=index,
                     text=chunk_text,
                     token_count=token_count,
+                    page_number=page_number,
                     metadata=metadata or {},
                 )
             )
 
         return chunks
-
-    def get_all_chunks(self) -> list[dict]:
-        """Load chunks across all indexed documents."""
-
-        all_chunks = []
-
-        for path in self.storage_dir.glob("*.json"):
-            with path.open("r", encoding="utf-8") as file:
-                document_chunks = json.load(file)
-
-            all_chunks.extend(document_chunks)
-
-        return all_chunks

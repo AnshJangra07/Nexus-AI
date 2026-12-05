@@ -48,20 +48,23 @@ class ProcessingService:
             )
 
             result = self.processor.extract(str(file_path))
+            result = result.model_copy(
+                update={"document_id": document_id}
+            )
 
-            if not result["text"].strip():
+            if not result.text.strip():
                 raise ValueError(
                     "No readable text was extracted from the document."
                 )
 
             extracted_path = (
-                self.extracted_dir / f"{document_id}.txt"
+                self.extracted_dir / f"{document_id}.json"
             )
 
             temporary_path = extracted_path.with_suffix(".tmp")
 
             temporary_path.write_text(
-                result["text"],
+                result.model_dump_json(indent=2),
                 encoding="utf-8",
             )
 
@@ -72,20 +75,20 @@ class ProcessingService:
                 {
                     "status": "extracted",
                     "extracted_path": str(extracted_path),
-                    "extraction_method": result["extraction_method"],
-                    "page_count": result["page_count"],
-                    "ocr_pages": result["ocr_pages"],
-                    "character_count": len(result["text"]),
+                    "extraction_method": result.extraction_method,
+                    "page_count": result.page_count,
+                    "ocr_pages": result.ocr_pages,
+                    "character_count": len(result.text),
                 },
             )
 
             return {
                 "document_id": document_id,
                 "status": updated_document["status"],
-                "extraction_method": result["extraction_method"],
-                "page_count": result["page_count"],
-                "ocr_pages": result["ocr_pages"],
-                "character_count": len(result["text"]),
+                "extraction_method": result.extraction_method,
+                "page_count": result.page_count,
+                "ocr_pages": result.ocr_pages,
+                "character_count": len(result.text),
             }
 
         except Exception as exc:

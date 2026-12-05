@@ -35,6 +35,18 @@ class DocumentRepository:
         with source.open("r", encoding="utf-8") as file:
             return json.load(file)
 
+    def get_by_logical_id(self, logical_document_id: str) -> list[dict]:
+        documents = []
+
+        for source in self.metadata_dir.glob("*.json"):
+            with source.open("r", encoding="utf-8") as file:
+                document = json.load(file)
+
+            if document.get("logical_document_id") == logical_document_id:
+                documents.append(document)
+
+        return documents
+
     def update(self, document_id: str, updates: dict) -> dict:
         document = self.get(document_id)
 

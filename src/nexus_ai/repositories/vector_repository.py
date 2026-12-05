@@ -30,16 +30,20 @@ class VectorRepository:
                 ),
             )
 
-        for field in (
-            "department",
-            "document_type",
-            "status",
-            "document_id",
-        ):
+        index_schemas = {
+            "department": models.PayloadSchemaType.KEYWORD,
+            "document_type": models.PayloadSchemaType.KEYWORD,
+            "status": models.PayloadSchemaType.KEYWORD,
+            "document_id": models.PayloadSchemaType.KEYWORD,
+            "logical_document_id": models.PayloadSchemaType.KEYWORD,
+            "version": models.PayloadSchemaType.INTEGER,
+        }
+
+        for field, field_schema in index_schemas.items():
             self.client.create_payload_index(
                 collection_name=self.collection_name,
                 field_name=field,
-                field_schema=models.PayloadSchemaType.KEYWORD,
+                field_schema=field_schema,
             )
 
     def upsert_chunks(self, chunks: list[dict]) -> None:
