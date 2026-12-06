@@ -28,7 +28,14 @@ jobs:
       - name: Migrations apply cleanly and match the models
         env: {DATABASE_URL: "postgresql+psycopg://nexus:nexus@localhost:5432/nexus_test"}
         run: |
-          uv run python -c "from sqlalchemy import create_engine, text; e=create_engine('${DATABASE_URL}'); e.begin().__enter__().execute(text('DROP SCHEMA public CASCADE; CREATE SCHEMA public'))"
+          uv run python - <<'PY'
+          import os
+          from sqlalchemy import create_engine, text
+          engine = create_engine(os.environ["DATABASE_URL"])
+          with engine.begin() as conn:
+              conn.execute(text("DROP SCHEMA public CASCADE"))
+              conn.execute(text("CREATE SCHEMA public"))
+          PY
           uv run alembic upgrade head
           uv run alembic check
       - name: Golden-set quality gate
