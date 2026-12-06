@@ -1,2 +1,3 @@
-def main() -> None:
-    print("Hello from Nexus-AI!")
+"""NEXUS AI: enterprise agentic knowledge intelligence platform."""
+
+__version__ = "1.0.0"

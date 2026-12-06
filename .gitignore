@@ -1,6 +1,7 @@
 # Environment
 .env
 .env.*
+!.env.example
 
 # Python
 __pycache__/
@@ -8,29 +9,20 @@ __pycache__/
 .venv/
 .pytest_cache/
 .ruff_cache/
-
-# Build
-dist/
-build/
+.coverage
+htmlcov/
 *.egg-info/
+build/
+
+# Local runtime data
+/storage/
+*.db
+benchmarks/last_run.json
+
+# Web
+apps/web/node_modules/
+apps/web/dist/
 
 # IDE
 .vscode/
 .idea/
-
-!.env.example
-
-# Uploaded documents and metadata
-/storage/documents/*
-/storage/metadata/*
-!/storage/documents/.gitkeep
-!/storage/metadata/.gitkeep
-
-/storage/extracted/*
-!/storage/extracted/.gitkeep
-
-/storage/chunks/*
-!/storage/chunks/.gitkeep
-
-/storage/qdrant/*
-!/storage/qdrant/.gitkeep

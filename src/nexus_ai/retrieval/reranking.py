@@ -1,52 +1,62 @@
-from typing import Any
+"""Rerankers. Scores order candidates; they are not probabilities."""
 
-from sentence_transformers import CrossEncoder
+import itertools
+from typing import Protocol
+
+from nexus_ai.core.config import Settings
+from nexus_ai.core.text import coverage, terms
 
 
-class RerankingService:
-    """Rank candidates by cross-encoder relevance scores, not probabilities."""
+class Reranker(Protocol):
+    name: str
 
-    def __init__(
-        self,
-        model_name: str = "cross-encoder/ms-marco-MiniLM-L-6-v2",
-        device: str = "cpu",
-    ):
-        self.model = CrossEncoder(
-            model_name,
-            device=device,
-        )
+    def score(self, query: str, passages: list[str]) -> list[float] | None: ...
 
-    def rerank(
-        self,
-        query: str,
-        candidates: list[dict[str, Any]],
-        top_k: int = 5,
-    ) -> list[dict[str, Any]]:
 
-        if not candidates:
-            return []
+class NoReranker:
+    name = "none"
 
-        pairs = [
-            (query, candidate["text"])
-            for candidate in candidates
-        ]
+    def score(self, query: str, passages: list[str]) -> None:
+        return None
 
+
+class LexicalReranker:
+    """Term coverage plus phrase proximity. Cheap and deterministic."""
+
+    name = "lexical"
+
+    def score(self, query: str, passages: list[str]) -> list[float]:
+        words = terms(query)
+        bigrams = set(itertools.pairwise(words))
+        results = []
+        for passage in passages:
+            tokens = terms(passage)
+            found = bigrams & set(itertools.pairwise(tokens))
+            phrase = len(found) / len(bigrams) if bigrams else 0.0
+            results.append(0.8 * coverage(query, passage) + 0.2 * phrase)
+        return results
+
+
+class CrossEncoderReranker:
+    name = "cross-encoder"
+
+    def __init__(self, model_name: str, device: str = "cpu"):
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError as exc:
+            raise RuntimeError("Install the ML extra: uv sync --extra ml") from exc
+        self.model = CrossEncoder(model_name, device=device)
+
+    def score(self, query: str, passages: list[str]) -> list[float]:
         scores = self.model.predict(
-            pairs,
-            batch_size=8,
-            show_progress_bar=False,
+            [(query, p) for p in passages], batch_size=8, show_progress_bar=False
         )
+        return [float(s) for s in scores]
 
-        reranked = []
 
-        for candidate, score in zip(candidates, scores):
-            result = candidate.copy()
-            result["rerank_score"] = float(score)
-            reranked.append(result)
-
-        reranked.sort(
-            key=lambda item: item["rerank_score"],
-            reverse=True,
-        )
-
-        return reranked[:top_k]
+def build_reranker(settings: Settings) -> Reranker:
+    if settings.RERANKER_PROVIDER == "cross-encoder":
+        return CrossEncoderReranker(settings.RERANKER_MODEL)
+    if settings.RERANKER_PROVIDER == "none":
+        return NoReranker()
+    return LexicalReranker()

@@ -1,0 +1,43 @@
+{
+  "retrieval": {
+    "dense": {
+      "recall": 0.0,
+      "precision": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "cases": 11
+    },
+    "bm25": {
+      "recall": 1.0,
+      "precision": 0.447,
+      "mrr": 0.871,
+      "ndcg": 0.948,
+      "cases": 11
+    },
+    "hybrid": {
+      "recall": 1.0,
+      "precision": 0.447,
+      "mrr": 0.871,
+      "ndcg": 0.948,
+      "cases": 11
+    },
+    "hybrid_rerank": {
+      "recall": 1.0,
+      "precision": 0.423,
+      "mrr": 0.871,
+      "ndcg": 0.948,
+      "cases": 11
+    }
+  },
+  "answers": {
+    "cases": 14,
+    "pass_rate": 1,
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.698,
+    "citation_correctness": 0.909,
+    "hallucination_rate": 0.0,
+    "failures": []
+  },
+  "embedder": "hash-384",
+  "llm": "extractive (no LLM configured)"
+}
