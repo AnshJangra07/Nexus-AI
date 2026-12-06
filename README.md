@@ -84,7 +84,9 @@ Golden set (`data/golden/acme.json`, 14 answer cases, 11 retrieval cases): recal
 | Real MCP server over stdio | ✅ tested with the official SDK |
 | Web UI | ✅ built and exercised in a real browser |
 | `docker compose config` | ✅ validates (all required variables) |
-| Docker images build, compose stack runs end to end | ⚠️ no Docker daemon in the dev sandbox; Dockerfile/compose are unbuilt |
+| CI (ruff, tests with real Postgres + Redis services, migrations, golden-set gate, web build, image build) | ✅ green on `main` |
+| Docker image builds | ✅ built by the CI `docker` job on GitHub Actions |
+| Compose stack runs end to end (migrate → api/worker/gateway, MinIO, Qdrant server) | ⚠️ not run: no Docker daemon in the dev sandbox |
 | Qdrant **server** mode, MinIO storage backend | ⚠️ only embedded Qdrant and local storage were run |
 | Real LLM providers (Groq, HF, Ollama) | ⚠️ tested with mocked HTTP transports only; no live key was available |
 | Semantic embeddings / cross-encoder reranker | ⚠️ model downloads were blocked; the default `hash` embedder is **lexical only** (no synonyms/paraphrase). Install `uv sync --extra ml` and set `EMBEDDING_PROVIDER=sentence-transformers` for real semantic search |
